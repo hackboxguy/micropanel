@@ -355,6 +355,49 @@ POST_LOAD_KICKS=3
 POST_LOAD_QUIET_S=10
 POST_LOAD_ROUNDS=4
 
+# Held across the soft-DIP cold re-init, so the display bus is "reserved": the
+# lock the flash scripts take (streamdeck-ctrl flash-ioc.sh). display-hub answers
+# busy to every semantic I2C command while it is held, and the deck's pollers
+# leave the display alone. fd 9, as the flash scripts use it.
+FLASH_LOCK=/tmp/target-flash.lock
+
+# Take it on fd 9, waiting up to 3 s: the pollers test it with
+# `flock -n <lock> true`, which holds it for a moment. A boot never hangs or
+# skips the re-init because of the lock: on a timeout (or without flock) the
+# re-init runs anyway, unreserved.
+#
+# The file is opened read-only (flock needs no write access), never `9>`: that
+# would truncate and, on a missing file, create it root-owned 0644, and the
+# flash scripts, run as pi by streamdeck-ctrl, open it with `exec 9>` and would
+# then be locked out (als-dimmer never creates it for the same reason). /tmp is
+# empty at every boot here, so when it is missing it is created as a pi flash
+# script would leave it: owned by pi, writable by everyone.
+reserve_display_bus() {
+    command -v flock >/dev/null 2>&1 || { log "  flock not found: re-init without reserving the display bus"; return 0; }
+    if [ ! -e "$FLASH_LOCK" ]; then
+        ( umask 000; : >>"$FLASH_LOCK" ) 2>/dev/null
+        chown pi:pi "$FLASH_LOCK" 2>/dev/null
+    fi
+    if ! { exec 9<"$FLASH_LOCK"; } 2>/dev/null; then
+        log "  WARNING: cannot open $FLASH_LOCK: re-init without reserving the display bus"
+        return 0
+    fi
+    if flock -w 3 9; then
+        log "  display bus reserved ($FLASH_LOCK)"
+    else
+        log "  WARNING: $FLASH_LOCK held by someone else for 3 s: re-init anyway"
+        exec 9>&-
+    fi
+}
+
+# Released before als-dimmer starts again; an exit on any other path closes
+# fd 9 and releases it too.
+release_display_bus() {
+    command -v flock >/dev/null 2>&1 || return 0
+    { flock -u 9 && exec 9>&-; } 2>/dev/null && log "  display bus released"
+    return 0
+}
+
 rh850_read() {
     i2ctransfer -y -f "$RH850_BUS" w2@"$RH850_ADDR" "$1" "$2" r1@"$RH850_ADDR" 2>/dev/null
 }
@@ -500,6 +543,7 @@ apply_soft_dip() {
     fi
 
     log "Soft DIP: display type $_type -> DIP on-mask $_mask, cold re-init"
+    reserve_display_bus
     stop_drivers
     # als-dimmer talks to the display (MCU at 0x66, FPGA at 0x1d) through the same
     # link and bus the RH850 re-inits with a master that has no arbitration; it is
@@ -603,6 +647,7 @@ apply_soft_dip() {
     # Restart it whether or not it was running yet: it may have failed its
     # first start while the link was down, and systemd's retry would land
     # in the window this function keeps quiet.
+    release_display_bus
     systemctl start --no-block als-dimmer 2>/dev/null && log "  als-dimmer started (was ${_als_was})"
     [ "$_st" = "0x02" ]
 }
