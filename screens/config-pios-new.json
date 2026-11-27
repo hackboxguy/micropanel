@@ -101,6 +101,7 @@
         {"id": "fpga_12_3_inch_new", "title": "12-3-inch-new"},
         {"id": "fpga_14_6_fhd", "title": "14-6-fhd"},
         {"id": "fpga_14_6_fhd_new", "title": "14-6-fhd-new"},
+        {"id": "fpga_14_6_ej_new", "title": "14-6-ej-new"},
         {"id": "fpga_14_6_fhd_cy24", "title": "14-6-fhd-cy24"},
         {"id": "fpga_14_6_nq3_g1b", "title": "14-6-nq3-g1b"},
         {"id": "fpga_14_6_nq7_g1b", "title": "14-6-nq7-g1b"},
@@ -297,6 +298,54 @@
           "timeout": 350,
           "log_file": "/tmp/fpga-flash.log",
           "progress_title": "Reverting 14-6-fhd-new..",
+          "usb_blaster_duration": 103
+        },
+        {
+          "title": "Back"
+        }
+      ]
+    },
+    {
+      "id": "fpga_14_6_ej_new",
+      "title": "14-6-ej-new",
+      "enabled": false,
+      "type": "GenericList",
+      "list_items": [
+        {
+          "title": "Detect",
+          "action": "stdbuf -oL -eL $MICROPANEL_HOME/fpga/bin/fpga-jtag-flasher.sh --info --skipbitstream",
+          "async": true,
+          "timeout": 25,
+          "log_file": "/tmp/fpga-flash.log",
+          "progress_title": "Detecting 14-6-ej-new..",
+          "result_pattern": "DEVICE=",
+          "result_prefix": "FPGA: "
+        },
+        {
+          "title": "Update",
+          "action": "stdbuf -oL -eL $MICROPANEL_HOME/fpga/bin/fpga-jtag-flasher-wrapper.sh --operation=flash --file=14-6-fhd-ej-new --fpga-type=xilinx",
+          "async": true,
+          "timeout": 600,
+          "log_file": "/tmp/fpga-flash.log",
+          "progress_title": "Updating 14-6-ej-new..",
+          "usb_blaster_duration": 206
+        },
+        {
+          "title": "Backup",
+          "action": "stdbuf -oL -eL $MICROPANEL_HOME/fpga/bin/fpga-jtag-flasher-wrapper.sh --operation=dump --file=14-6-fhd-ej-new --fpga-type=xilinx --size=2192012",
+          "async": true,
+          "timeout": 350,
+          "log_file": "/tmp/fpga-flash.log",
+          "progress_title": "Backing up 14-6-ej-new..",
+          "usb_blaster_duration": 49
+        },
+        {
+          "title": "Revert",
+          "action": "stdbuf -oL -eL $MICROPANEL_HOME/fpga/bin/fpga-jtag-flasher-wrapper.sh --operation=revert --file=14-6-fhd-ej-new --fpga-type=xilinx",
+          "async": true,
+          "timeout": 350,
+          "log_file": "/tmp/fpga-flash.log",
+          "progress_title": "Reverting 14-6-ej-new..",
           "usb_blaster_duration": 103
         },
         {
