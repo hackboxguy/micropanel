@@ -180,10 +180,10 @@
           "title": "Update",
           "action": "stdbuf -oL -eL $MICROPANEL_HOME/fpga/bin/fpga-jtag-flasher-wrapper.sh --operation=flash --file=12-3-inch-new --fpga-type=xilinx",
           "async": true,
-          "timeout": 350,
+          "timeout": 600,
           "log_file": "/tmp/fpga-flash.log",
           "progress_title": "Updating 12-3-inch-new..",
-          "usb_blaster_duration": 103
+          "usb_blaster_duration": 206
         },
         {
           "title": "Backup",
@@ -276,10 +276,10 @@
           "title": "Update",
           "action": "stdbuf -oL -eL $MICROPANEL_HOME/fpga/bin/fpga-jtag-flasher-wrapper.sh --operation=flash --file=14-6-fhd-new --fpga-type=xilinx",
           "async": true,
-          "timeout": 350,
+          "timeout": 600,
           "log_file": "/tmp/fpga-flash.log",
           "progress_title": "Updating 14-6-fhd-new..",
-          "usb_blaster_duration": 103
+          "usb_blaster_duration": 206
         },
         {
           "title": "Backup",
