@@ -471,7 +471,19 @@ dp_kicks_logged() {
 dp_ups_logged() {
     dmesg 2>/dev/null | grep -c "hh983-serializer.*DP video up"
 }
+# "No kick in POST_LOAD_QUIET_S" only means video when the driver is bound and
+# allowed to kick: with its probe failed (983 or 988 not answering) or with
+# dp_kick_max=0 nothing kicks either way, and on the bench (2026-11-30, a boot
+# that had lost the 988) this logged "DP video up" over a black panel.
 dp_up_after_load() {
+    if [ ! -e /sys/bus/i2c/drivers/hh983-serializer/1-0018 ]; then
+        log "  WARNING: hh983-serializer not bound after the load (probe failed), DP video not up"
+        return 1
+    fi
+    if [ "$(cat /sys/module/hh983_serializer/parameters/dp_kick_max 2>/dev/null)" = "0" ] || rh850_owns_hpd; then
+        log "  DP RX kicks are off or skipped (dp_kick_max=0, or the RH850 owns HPD): DP video state not inferred"
+        return 0
+    fi
     _t=0
     while [ "$_t" -lt 60 ]; do
         _k=$(( $(dp_kicks_logged) - _kicks_before ))
