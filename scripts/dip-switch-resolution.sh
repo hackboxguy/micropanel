@@ -406,6 +406,22 @@ rh850_write() {
     i2ctransfer -y -f "$RH850_BUS" w3@"$RH850_ADDR" "$1" "$2" "$3" 2>/dev/null
 }
 
+# On the 12.3" OLDI CS2.0 profiles 983_manager owns HPD: it keeps
+# LINK_ENABLE low through the EDID install into the 983's built-in slot and
+# raises it once when the receiver is final. Another HPD edge from here is an
+# extra unplug and retrain of a running source that brings nothing new (bench
+# 2026-11-30: one connect, panel EDID, 1920x720).
+# The firmware says so in its CAPS register, 0x67 0x0319: high nibble 0xE =
+# valid, bit 0 OWNS_DP_HPD. No firmware-version test: firmware without CAPS
+# answers 0xFF there (not valid), so it keeps the toggle, as does a 0x67 that
+# does not answer.
+# Returns 0 when the RH850 owns HPD (no toggle from this script).
+rh850_owns_hpd() {
+    _c=$(rh850_read 0x03 0x19) || return 1
+    case "$_c" in 0x[0-9a-fA-F][0-9a-fA-F]) ;; *) return 1 ;; esac
+    [ $(( _c & 0xF0 )) -eq $(( 0xE0 )) ] && [ $(( _c & 0x01 )) -eq 1 ]
+}
+
 # The 12.3" NQ1 also came up black with the re-init reported good: VP0 never
 # synced once the drivers were loaded, and the driver kicked the DP RX 6 times
 # (16..54 s) and gave up -- 1 of 16 cold boots on image 2.47, 1 of 7 on 2.46,
@@ -633,7 +649,11 @@ apply_soft_dip() {
         _kicks_before=$(dp_kicks_logged)
         _ups_before=$(dp_ups_logged)
         start_drivers
-        [ "$_quiet" -eq 1 ] || hpd_toggle
+        if rh850_owns_hpd; then
+            log "  983_manager owns HPD for profile $(rh850_read 0x03 0x07) (EDID slot install), no HPD toggle"
+        elif [ "$_quiet" -ne 1 ]; then
+            hpd_toggle
+        fi
         [ "$_st" = "0x02" ] || break
         dp_up_after_load && break
         if [ "$_round" -ge "$POST_LOAD_ROUNDS" ]; then
@@ -784,7 +804,7 @@ if [ "$current_type" = "$expected_type" ] || [ "$(dip_base_type "$current_type")
                 wait_for_rh850
                 log "Restarting drivers"
                 start_drivers
-                hpd_toggle
+                rh850_owns_hpd || hpd_toggle
                 log "Display power-cycle complete"
             else
                 log "Warning: disptool not found at $DISPTOOL, skipping power-cycle"
