@@ -680,7 +680,7 @@ apply_soft_dip() {
     # first start while the link was down, and systemd's retry would land
     # in the window this function keeps quiet.
     release_display_bus
-    systemctl start --no-block als-dimmer 2>/dev/null && log "  als-dimmer started (was ${_als_was})"
+    systemctl start --no-block als-dimmer 2>/dev/null && log "  als-dimmer started ($([ "$_als_was" = 1 ] && echo "again, it ran before the re-init" || echo "it had not started yet"))"
     [ "$_st" = "0x02" ]
 }
 

@@ -1,6 +1,9 @@
 [Unit]
 Description=DIP Switch Display Resolution Auto-Detection
-Before=micropanel.service
+# als-dimmer after this script: it talks to the display (FPGA, display MCU) over the link the
+# RH850 re-inits, and in direct mode nothing else keeps it off the bus. Ordering only (no
+# Requires/Wants): with this unit disabled or failed, als-dimmer still starts.
+Before=micropanel.service als-dimmer.service
 After=local-fs.target
 
 [Service]
