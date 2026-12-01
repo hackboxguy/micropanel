@@ -586,7 +586,15 @@ apply_soft_dip() {
     if systemctl is-active --quiet als-dimmer 2>/dev/null; then
         _als_was=1
     fi
-    systemctl stop als-dimmer 2>/dev/null && log "  als-dimmer stopped for the re-init"
+    # Stopped if it runs; with this unit ordered Before=als-dimmer.service it normally has not
+    # started yet, and the stop cancels its waiting start job (started again below).
+    if systemctl stop als-dimmer 2>/dev/null; then
+        if [ "$_als_was" = 1 ]; then
+            log "  als-dimmer stopped for the re-init"
+        else
+            log "  als-dimmer not running (it starts after the re-init)"
+        fi
+    fi
     _round=1
     while :; do
         _try=1
